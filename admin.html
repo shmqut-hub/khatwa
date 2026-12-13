@@ -599,7 +599,7 @@ async function addP(){
   const name=$('n').value.trim(),price=parseFloat($('pr').value),all=$('stall').checked,stages=all?STGS.slice():chk('pst');
   if(!name||isNaN(price)){$('pm').textContent='اكتب الاسم والسعر.';return}
   if(!stages.length){$('pm').textContent='اختر مرحلة واحدة على الأقل أو «الكل».';return}
-  const vd=+$('pvd').value||null,dp=$('pdp').value;
+  const vd=$('pvd').value||null,dp=$('pdp').value;
   if(dp=='vendor'&&!vd){$('pm').textContent='اختر المكتب حتى يظهر المنتج داخل صفحته.';return}
   $('sv').disabled=true;$('pm').textContent='جاري الحفظ...';
   let im;try{im=await miSave('ip')}catch(e){$('sv').disabled=false;$('pm').textContent='تعذر رفع الصورة: '+(e.message||'تأكد من تشغيل أمر الصور في Supabase');return}
@@ -666,7 +666,7 @@ async function saveMd(){
     const sizes=cv.length?SZ.filter(k=>cv.some(c=>c.sizes.includes(k))):chk('mdsz');
     const row={name,price,old_price:parseFloat($('mdop').value)||null,brand:$('mdbr').value.trim()||null,med_cat:$('mc').value.trim()||null,description:$('mdds').value.trim(),section:'med',gender:$('mdg').value,sizes,color_variants:cv,images:im,image_url:im[0]||(cv.find(c=>c.image_url)||{}).image_url||null,active:$('mda').checked,...readStock('ms')};
     spRow(row,'mspc',EMID&&PL.find(x=>x.id==EMID));
-    vdRow(row,+$('mvd').value||null,EMID&&PL.find(x=>x.id==EMID));
+    vdRow(row,$('mvd').value||null,EMID&&PL.find(x=>x.id==EMID));
     if(!EMID)row.status='approved';
     const{error}=EMID?await db.from('products').update(row).eq('id',EMID):await db.from('products').insert(row);
     if(error)throw error;
@@ -1031,26 +1031,40 @@ const VT={tools_office:'مكتب أدوات طبية',medical_store:'محل تج
 const vdName=id=>id?((VL.find(v=>v.id==id)||{}).name||('#'+id)):'';
 /* القائمة المنسدلة: تحتفظ بالقيمة الحالية حتى لو لم تُحمَّل المكاتب، فلا يضيع الربط عند التعديل */
 function vdSel(el,type,val){const e=$(el),cur=val===undefined?null:val,L=VL.filter(v=>v.type==type);
-  e.innerHTML=`<option value="">${type=='tools_office'?'بدون مكتب':'بدون محل'}</option>`+L.map(v=>`<option value="${v.id}">${esc(v.name)}${v.active?'':' (مخفي)'}</option>`).join('')+(cur&&!L.some(v=>v.id==cur)?`<option value="${esc(cur)}">${esc(vdName(cur))}</option>`:'');
+  e.innerHTML=`<option value="">${type=='tools_office'?'بدون مكتب':'بدون محل'}</option>`+L.map(v=>`<option value="${esc(v.id)}">${esc(v.name)}${vdOn(v)?'':' (مخفي)'}</option>`).join('')+(cur&&!L.some(v=>v.id==cur)?`<option value="${esc(cur)}">${esc(vdName(cur))}</option>`:'');
   e.value=cur||''}
 /* يكتب العمود فقط عند الاختيار أو إذا كان موجوداً أصلاً */
 function vdRow(row,vd,ex){if(vd||(ex&&'vendor_id' in ex))row.vendor_id=vd}
+const vdOn=v=>v.active!==false&&v.is_active!==false;
+/* يحدّث العمودين المكرّرين، وإذا كان أحدهما غير موجود يعيد المحاولة بدونه */
+async function vdWrite(row,id){
+  const r={...row};
+  if('active' in r)r.is_active=r.active;
+  if('bio' in r)r.description=r.bio;
+  for(;;){
+    const res=await(id?db.from('vendors').update(r).eq('id',id):db.from('vendors').insert(r)).select('id');
+    const msg=res.error&&res.error.message||'';
+    const miss=['is_active','description'].find(k=>k in r&&new RegExp("'"+k+"' column|column [\\w.\"]*"+k+"\\b.*does not exist").test(msg));
+    if(!miss)return res;
+    delete r[miss];
+  }
+}
 async function loadVd(){
   const{data,error}=await db.from('vendors').select('*').order('sort_order').order('id');
   if(error){$('vdlist').innerHTML=`<p class="m emp">تعذر التحميل: ${esc(eh(error))}</p>`;return}
   VL=data||[];VLok=true;
-  [['pvd','tools_office'],['mvd','medical_store']].forEach(([e,t])=>vdSel(e,t,+$(e).value||null));
+  [['pvd','tools_office'],['mvd','medical_store']].forEach(([e,t])=>vdSel(e,t,$(e).value||null));
   renderVd();if(PLok){renderP();renderMd()}}
 function renderVd(){
   if(!VLok)return;
-  const[q,t,a]=F('v'),L=VL.filter(v=>hit(q,[v.name,v.bio])&&(!t||v.type==t)&&(!a||(a=='on')==!!v.active));
-  $('vdlist').innerHTML=T(['الشعار','الاسم','النوع','التقييم','الترتيب','الحالة','الإجراءات'],L.map(v=>({c:[thumb(v.logo_url),`<b>${esc(v.name)}</b>${v.is_verified?' '+pill('info','معتمد'):''}<div class="m">${esc(v.bio||'')}</div>`,VT[v.type]||esc(v.type),v.rating==null?'-':'★ '+esc(v.rating),esc(v.sort_order),v.active?pill('ok','ظاهر'):pill('gray','مخفي'),
-  `<div class="ac"><button class="b e" onclick="editVd(${v.id})">تعديل</button><button class="b v" onclick="togVd(${v.id},${!v.active})">${v.active?'إخفاء':'تفعيل'}</button><button class="b v" onclick="mvVd(${v.id},-1)" aria-label="أعلى">↑</button><button class="b v" onclick="mvVd(${v.id},1)" aria-label="أسفل">↓</button><button class="b d" onclick="delVd(${v.id})">حذف</button></div>`]})),VL.length?'لا توجد نتائج مطابقة.':'لا توجد مكاتب أو محلات للحين.')}
+  const[q,t,a]=F('v'),L=VL.filter(v=>hit(q,[v.name,v.bio,v.description])&&(!t||v.type==t)&&(!a||(a=='on')==vdOn(v)));
+  $('vdlist').innerHTML=T(['الشعار','الاسم','النوع','التقييم','الترتيب','الحالة','الإجراءات'],L.map(v=>({c:[thumb(v.logo_url),`<b>${esc(v.name)}</b>${v.is_verified?' '+pill('info','معتمد'):''}<div class="m">${esc(v.bio||v.description||'')}</div>`,VT[v.type]||esc(v.type),v.rating==null?'-':'★ '+esc(v.rating),esc(v.sort_order),vdOn(v)?pill('ok','ظاهر'):pill('gray','مخفي'),
+  `<div class="ac"><button class="b e" onclick="editVd('${esc(v.id)}')">تعديل</button><button class="b v" onclick="togVd('${esc(v.id)}',${!vdOn(v)})">${vdOn(v)?'إخفاء':'تفعيل'}</button><button class="b v" onclick="mvVd('${esc(v.id)}',-1)" aria-label="أعلى">↑</button><button class="b v" onclick="mvVd('${esc(v.id)}',1)" aria-label="أسفل">↓</button><button class="b d" onclick="delVd('${esc(v.id)}')">حذف</button></div>`]})),VL.length?'لا توجد نتائج مطابقة.':'لا توجد مكاتب أو محلات للحين.')}
 function vdPrev(){const f=$('vdfile').files[0],u=f?URL.createObjectURL(f):$('vdlg').value.trim(),i=$('vdlp');i.hidden=!u;if(u)i.src=u}
 function resetVd(){EVID=null;['vdn','vdr','vdbio','vdlg','vdfile'].forEach(i=>$(i).value='');$('vdty').value='tools_office';$('vdso').value=99;$('vdvr').checked=false;$('vda').checked=true;vdPrev();$('vdt').textContent='إضافة مكتب أو محل';$('vdm').textContent='';$('vdf').hidden=true}
 function openVd(){resetVd();$('vdf').hidden=false;$('vdn').focus()}
 function editVd(id){const v=VL.find(x=>x.id==id);if(!v)return;resetVd();EVID=id;
-  $('vdn').value=v.name||'';$('vdty').value=v.type;$('vdr').value=v.rating??'';$('vdso').value=v.sort_order??99;$('vdbio').value=v.bio||'';$('vdlg').value=v.logo_url||'';$('vdvr').checked=!!v.is_verified;$('vda').checked=!!v.active;vdPrev();
+  $('vdn').value=v.name||'';$('vdty').value=v.type;$('vdr').value=v.rating??'';$('vdso').value=v.sort_order??99;$('vdbio').value=v.bio||v.description||'';$('vdlg').value=v.logo_url||'';$('vdvr').checked=!!v.is_verified;$('vda').checked=vdOn(v);vdPrev();
   $('vdt').textContent='تعديل مكتب أو محل';$('vdf').hidden=false;scrollTo(0,0)}
 /* الشعار يُرفع PNG حتى تبقى الخلفية الشفافة */
 async function upLogo(f){const u=URL.createObjectURL(f),b=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,500/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(x=>x?ok(x):no(new Error('تعذرت معالجة الصورة')),'image/png')};im.onerror=()=>no(new Error('ملف الصورة غير صالح'));im.src=u});
@@ -1065,13 +1079,13 @@ async function saveVd(){
   try{
     const f=$('vdfile').files[0],logo=f?await upLogo(f):($('vdlg').value.trim()||null);
     const row={name,type,logo_url:logo,bio:$('vdbio').value.trim()||null,rating,is_verified:$('vdvr').checked,active:$('vda').checked,sort_order:parseInt($('vdso').value)||0};
-    const{data,error}=EVID?await db.from('vendors').update(row).eq('id',EVID).select('id'):await db.from('vendors').insert(row).select('id');
+    const{data,error}=await vdWrite(row,EVID);
     if(error)throw error;
     if(!data||!data.length)throw new Error('ما انحفظ التغيير. تأكد من صلاحيات (RLS) على جدول vendors.');
     resetVd();loadVd()}
   catch(e){m.textContent='خطأ: '+eh(e)}
   $('vdsv').disabled=false}
-async function togVd(id,v){const{data,error}=await db.from('vendors').update({active:v}).eq('id',id).select('id');
+async function togVd(id,v){const{data,error}=await vdWrite({active:v},id);
   if(error||!data||!data.length){alert(error?'خطأ: '+eh(error):'ما انحفظ التغيير. تأكد من صلاحيات (RLS) على جدول vendors.');return}loadVd()}
 async function mvVd(id,d){const v=VL.find(x=>x.id==id);if(!v)return;
   const sib=VL.filter(x=>x.type==v.type),i=sib.findIndex(x=>x.id==id),j=i+d;if(j<0||j>=sib.length)return;

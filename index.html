@@ -1069,7 +1069,7 @@ async function openP(id,ci){
           <span>جاري تحميل التقييمات...</span>
         </div>
         <p class="pp text-3xl font-extrabold mt-3" style="color:var(--tealtext)">${fmt(+p.price)}${sale?` <span class="text-base text-mute line-through">${fmt(+p.old_price)}</span>`:''}</p>
-        ${vendorOf(p)?`<button type="button" class="vid mt-2" onclick="openVendor(${Number(p.vendor_id)})"><span>متوفر لدى: ${esc(vendorOf(p).name)}</span></button>`:''}
+        ${vendorOf(p)?`<button type="button" class="vid mt-2" onclick="openVendor('${esc(p.vendor_id)}')"><span>متوفر لدى: ${esc(vendorOf(p).name)}</span></button>`:''}
         ${p.description?`<p class="mt-3 text-mute">${esc(p.description)}</p>`:''}
         ${medBlock(p)}
         <ul class="mt-3 text-sm space-y-1 text-mute">
@@ -1343,7 +1343,7 @@ const medRows=()=>PR.filter(x=>x.section!=='market'&&isMed(x));
 const clickable=fn=>`role="button" tabindex="0" onclick="${fn}" onkeydown="if(event.key==='Enter'&&event.target===this)this.click()"`;
 function vendorCard(v){
   const med=v.type==='medical_store',pr=med?medRows().filter(p=>p.vendor_id==v.id).map(p=>+p.price).filter(n=>n>0):[];
-  return `<div class="card vc" ${clickable(`openVendor(${Number(v.id)})`)}>${v.is_verified?'<span class="vbd">معتمد</span>':''}
+  return `<div class="card vc" ${clickable(`openVendor('${esc(v.id)}')`)}>${v.is_verified?'<span class="vbd">معتمد</span>':''}
     <div class="top">${isImg(v.logo_url)?`<img class="vlogo" src="${esc(v.logo_url)}" alt="" loading="lazy">`:`<span class="vlogo"><svg class="i"><use href="#i-${med?'coat':'tooth'}"/></svg></span>`}
     <div><b>${esc(v.name)}</b>${v.rating!=null?`<small>★ ${esc(v.rating)}</small>`:''}</div></div>
     <div class="bio">${esc(v.bio||'')}</div>${pr.length?`<b class="text-sm" style="color:var(--coral)">تبدأ من ${fmt(Math.min(...pr))}</b>`:''}
@@ -1866,11 +1866,11 @@ function go(t){
   else if(t.startsWith('med'))openMed(t.slice(4));
   else if(t.startsWith('tile:'))openTile(t.slice(5));
   else if(t.startsWith('clinic:'))openClinic(t.slice(7));
-  else if(t.startsWith('vendor:'))openVendor(+t.slice(7));
+  else if(t.startsWith('vendor:'))openVendor(t.slice(7));
 }
 function route(){
   const [h,arg]=(location.hash||'#home').slice(1).split('/');
-  if(h==='vendor')VID=+arg||0;if(h==='package')PKID=+arg||0;
+  if(h==='vendor')VID=arg||'';if(h==='package')PKID=+arg||0;
   const id=['home','stages','stage','market','tool','cart','done','search','med','account','favorites','depts','companies','notifs','newtools','vendor','packages','package'].includes(h)?h:(h=='footer'?null:'home');
   if(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==id));scrollTo(0,0);mark(id);if(id=='favorites')drawFavorites();if(id=='newtools')renderNewTools();if(id=='vendor')renderVendor();if(id=='packages')renderPacks();if(id=='package')renderPack();if(id=='med'){renderMed();renderStores()}if(id=='notifs')loadNotifs();if(id=='account'){renderAccountView();if(CUR_USER)loadMyOrders()}}
 }
