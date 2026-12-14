@@ -241,7 +241,7 @@ html[dir="rtl"] #dr{--dx:100%}html[dir="ltr"] #dr{--dx:-100%}
     </div>
     <div id="sbar" class="pb-2"><label class="flex items-center gap-2 rounded-xl border border-line bg-bg px-3 min-w-0"><svg class="i w-5 h-5 text-mute"><use href="#i-search"/></svg><input id="gq" type="search" data-tp="search_placeholder" placeholder="ابحث عن أداة، مكتب، أو بكج" aria-label="بحث" class="flex-1 bg-transparent py-2 min-h-[40px] min-w-0 outline-none text-sm" oninput="gSearch()"></label></div>
     <div id="catStrip" class="hrow" style="padding-top:.2rem">
-      <button type="button" class="cs-i" onclick="go('newtools')"><span class="cat-i"><svg class="i" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1l-5.8 5.8a1.6 1.6 0 0 0 2.3 2.3l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.4 2.4-2-.5-.5-2z"/></svg></span><span>الأدوات</span></button>
+      <button type="button" class="cs-i" onclick="go('newtools')"><span class="cat-i"><svg class="i" viewBox="0 0 24 24"><path d="M3 21l8.5-8.5c1-1 1.500-2.500 2.500-3.500l2-2"/><rect x="14.500" y="2.500" width="6.500" height="7" rx="2.500" transform="rotate(45 17.750 6)"/><path d="M19 9.500l2 4M5.500 16.500l2 2"/></svg></span><span>الأدوات</span></button>
       <button type="button" class="cs-i" onclick="go('med')"><span class="cat-i"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><span>التجهيزات</span></button>
       <button type="button" class="cs-i" onclick="go('packages')"><span class="cat-i"><svg class="i" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></span><span>البكجات</span></button>
       <button type="button" class="cs-i" onclick="go('market')"><span class="cat-i"><svg class="i"><use href="#i-recycle"/></svg></span><span>المستعمل</span></button>
@@ -356,7 +356,8 @@ html[dir="rtl"] #dr{--dx:100%}html[dir="ltr"] #dr{--dx:-100%}
         </div>
         <input id="regName" placeholder="الاسم الكامل" class="w-full rounded-xl border border-line bg-bg px-3 py-2 min-h-[44px]">
         <input id="regPhone" type="tel" placeholder="رقم الهاتف (واتساب)" class="w-full rounded-xl border border-line bg-bg px-3 py-2 min-h-[44px]">
-        <select id="regStage" class="w-full rounded-xl border border-line bg-bg px-3 py-2 min-h-[44px]">
+        <label class="block text-sm"><span>تاريخ الميلاد</span><input id="regBirth" type="date" class="w-full rounded-xl border border-line bg-bg px-3 py-2 min-h-[44px]"></label>
+<select id="regStage" class="w-full rounded-xl border border-line bg-bg px-3 py-2 min-h-[44px]">
           <option value="">اختر مرحلتك الدراسية</option>
           <option value="أولى">المرحلة الأولى</option>
           <option value="ثانية">المرحلة الثانية</option>
@@ -378,6 +379,7 @@ html[dir="rtl"] #dr{--dx:100%}html[dir="ltr"] #dr{--dx:-100%}
       <div class="flex-1 text-center sm:text-start">
         <h2 id="profName" class="text-2xl font-extrabold" style="color:var(--tealtext)"></h2>
         <p id="profEmail" class="text-sm text-mute"></p>
+<label class="flex items-center gap-2 text-sm my-2"><span>تاريخ الميلاد</span><input id="profBirth" type="date" class="rounded-xl border border-line bg-bg px-2 min-h-[44px]" onchange="saveBirth(this.value)"></label>
         <div class="flex flex-wrap justify-center sm:justify-start gap-2 mt-2 text-xs font-bold">
           <span id="profStage" class="px-3 py-1 rounded-full" style="background:var(--soft);color:var(--tealtext)"></span>
           <span id="profPhone" class="px-3 py-1 rounded-full border border-line"></span>
@@ -710,7 +712,7 @@ async function handleAuth(e){
       const avatarUrl=avatarFile?await uploadImageFile(avatarFile,'avatars'):'';
       const {data,error}=await db.auth.signUp({
         email,password,
-        options:{data:{full_name:name,phone,stage,avatar_url:avatarUrl}}
+        options:{data:{birth_date:document.getElementById('regBirth').value||null,full_name:name,phone,stage,avatar_url:avatarUrl}}
       });
       if(error)throw error;
       if(data.user){
@@ -723,7 +725,8 @@ async function handleAuth(e){
           discount_percent:Number(SET.default_user_discount||0)
         });
       }
-      toast('تم إنشاء الحساب بنجاح!');
+      if(data.user&&regBirth.value)await db.from('profiles').update({birth_date:regBirth.value}).eq('id',data.user.id);
+toast('تم إنشاء الحساب بنجاح!');
     }else{
       const {error}=await db.auth.signInWithPassword({email,password});
       if(error)throw error;
@@ -962,7 +965,7 @@ function renderStudentBadge(){
     el.className='hidden';el.innerHTML='';
   }else{
     el.className='inline-flex';
-    el.innerHTML='<button type="button" onclick="requestVerify()" class="px-3 py-1 rounded-full border border-dashed border-line text-mute font-bold">وثّق حسابك كطالب</button>';
+    el.innerHTML='';
   }
 }
 function drawLinks(){const l=[],ok=u=>/^https?:/.test(u||'');if(SET.whatsapp)l.push(['واتساب','https://wa.me/'+SET.whatsapp.replace(/\D/g,'')]);if(ok(SET.instagram))l.push(['إنستغرام',SET.instagram]);if(ok(SET.telegram))l.push(['تيليغرام',SET.telegram]);document.getElementById('soc').innerHTML=l.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`).join('')||'<span class="text-sm opacity-80">قريباً</span>'}
@@ -1390,7 +1393,7 @@ function addPack(id){
   saveCart();toast('أضفنا '+p.name+' للسلة');return true;
 }
 function orderPack(id){const p=PKGS.find(x=>x.id==id);if(!p)return;if(!items.some(i=>i.k==='pack'&&i.pk==id))addPack(id);location.hash='cart'}
-function openVendor(id){vStage='all';vGender='';vSize='';location.hash='vendor/'+id}
+function openVendor(id){vCat='';vStage='all';vGender='';vSize='';location.hash='vendor/'+id}
 function openPack(id){location.hash='package/'+id}
 const secHead=(title,sub,fn)=>`<div class="sech"><div><h2>${title}</h2><p>${sub}</p></div><button type="button" class="more" onclick="${fn}">عرض الكل</button></div>`;
 const row=h=>h?`<div class="hrow">${h}</div>`:'';
@@ -1428,15 +1431,10 @@ function renderVendor(){
     const a=mine.filter(p=>genderOk(p,vGender)&&(!vSize||sizesOf(p).includes(vSize)));
     h+=a.length?grid(a):emptyP('لا توجد منتجات بهذا القسم بعد.');
   }else{
-    const st=STG.slice(0,5);
-    h+=`<div class="hrow">${chip(vStage==='all','الكل',"vStage='all';renderVendor()")}${st.map(t=>chip(vStage===t[0],t[1],`vStage='${t[0]}';renderVendor()`)).join('')}</div>`;
-    const every=p=>isAllStages(p)||p.stage==='الكل';
-    const groups=vStage==='all'
-      ?[['كل المراحل',mine.filter(every)],...st.map(t=>[t[1],mine.filter(p=>!every(p)&&stageMatch(p,t[0]))]),['أخرى',mine.filter(p=>!every(p)&&!st.some(t=>stageMatch(p,t[0])))]]
-      :[[st.find(t=>t[0]===vStage)[1],mine.filter(p=>stageMatch(p,vStage))]];
-    const g=groups.filter(x=>x[1].length);
-    h+=g.length?g.map(([t,a])=>`<h2 class="font-extrabold text-lg mt-4 mb-2" style="color:var(--tealtext)">${t}</h2>${grid(a)}`).join(''):emptyP('لا توجد منتجات بهذا القسم بعد.');
-  }
+    h+=`<div class="hrow">${[['','الكل'],...TCATS].map(([k,l])=>chip(vCat===k,l,`vCat='${k}';renderVendor()`)).join('')}</div>`;
+const a=mine.filter(p=>!vCat||toolCat(p)===vCat);
+h+=a.length?grid(a):emptyP('لا توجد منتجات بهذا القسم بعد.');
+}
   box.innerHTML=h;
 }
 function renderPacks(){
@@ -1859,13 +1857,14 @@ function toggleGroup(k){
   if(p)p.classList.toggle('on',DR_OPEN[k]);if(b)b.setAttribute('aria-expanded',String(DR_OPEN[k]));
 }
 /* تصفية منتجات اختصاص العيادات: تطابق حقول الاختصاص/القسم بأي من الأسماء الثلاثة */
-function openClinic(key){
-  const c=CLINICS.find(x=>x[0]===key||x[1]===key);if(!c)return;
+function clinicRows(key){
+  const c=CLINICS.find(x=>x[0]===key||x[1]===key);if(!c)return[];
   const n=v=>String(v==null?'':v).trim().toLowerCase().replace(/\s+/g,' '),names=new Set([c[0],c[1],c[2],c[3]].map(n)),
     F=['specialty','specialties','clinic','clinic_key','dept','department','category','med_cat'],
     has=p=>F.some(f=>{let v=p[f];if(v==null||v==='')return false;if(typeof v==='string'&&/^\s*\[/.test(v)){try{v=JSON.parse(v)}catch(e){}}return(Array.isArray(v)?v:String(v).split(/[,،|]/)).some(x=>names.has(n(x)))});
-  listBy(c[1],PR.filter(x=>x.section!=='market'&&has(x)));
+  return PR.filter(x=>x.section!=='market'&&has(x));
 }
+function openClinic(key){const c=CLINICS.find(x=>x[0]===key||x[1]===key);if(c)listBy(c[1],clinicRows(key))}
 
 /* ===== التنقل ===== */
 const GOAL={market:'#market',newtools:'newtools',new:'newtools',med:'med:',medical:'med:',companies:'#companies',packages:'#packages',depts:'#depts',departments:'#depts',stages:'#stages',account:'#account',cart:'#cart',notifs:'#notifs'};
@@ -1957,6 +1956,46 @@ requestAnimationFrame(tick);
 const dr=document.getElementById('drl');
 if(dr)new MutationObserver(()=>{dr.querySelectorAll('button,a,.dr-row,.dr-sub').forEach(e=>{const t=(e.textContent||'')+(e.getAttribute('onclick')||'')+(e.getAttribute('href')||'');if((e.textContent||'').length<70&&/عرض السعر|admin|لوحة الإدارة|دخول الإدارة/i.test(t))e.remove()})}).observe(dr,{childList:true,subtree:true});
 drawRecent();
+})();
+</script>
+<style>
+#tabs{display:none!important}
+#drl .dr-row>.i:first-child{width:42px;height:42px;padding:10px;border-radius:50%;background:var(--soft);color:var(--tealtext);flex:none}
+#drl .dr-sec{border:0;padding:.3rem 0}
+#drl .dr-sub-wrap{border:0;margin:0}
+#drl .dr-sub{background:var(--soft);border-radius:14px;margin-bottom:6px;padding:.5rem .6rem}
+#drl .dr-sub>.i:first-child{background:var(--card)}
+.dr-n{color:var(--tealtext);font-size:.8rem;font-weight:700}
+.bn-s{box-shadow:0 0 0 7px var(--bg),0 8px 18px rgba(224,122,95,.45)}
+.newc .from{display:none}.newc{width:150px;display:flex;flex-direction:column;gap:6px}
+.vtag{display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:700;color:var(--mute);padding:0 4px}
+.vtag img{width:24px;height:24px;border-radius:50%;object-fit:cover}
+.bday{box-shadow:0 0 0 4px var(--coral),0 0 0 8px var(--soft);border-radius:50%}
+.bday-w{position:relative}.bday-w::after{content:"🎉";position:absolute;top:-10px;inset-inline-end:-6px;font-size:1.4rem}
+</style>
+<script>
+var vCat='';
+const TCATS=[['burs','بيرات وتورباينات'],['exam','أدوات الفحص'],['fill','مواد الحشوات'],['hand','أجهزة يدوية'],['cons','مستهلكات']];
+function toolCat(p){if(p.tool_cat)return p.tool_cat;const s=((p.name||'')+' '+(p.med_cat||'')+' '+(p.category||'')).toLowerCase();
+const R={burs:/بير|تورباين|توربين|هاندبيس|bur|turbine|handpiece/,exam:/فحص|مرآة|مراية|مسبر|mirror|probe|explorer/,fill:/حشو|كومبوزت|أملغم|بوند|composite|amalgam|bond|etch|gic/,cons:/قفاز|كمام|قطن|إبر|مستهلك|glove|mask|cotton|needle/};
+return(Object.entries(R).find(([,r])=>r.test(s))||['hand'])[0]}
+[['بيرات وتورباينات','Burs & turbines','بێر و تۆرباین'],['أدوات الفحص','Examination tools','ئامرازی پشکنین'],['مواد الحشوات','Filling materials','کەرەستەی پڕکردنەوە'],['أجهزة يدوية','Hand instruments','ئامرازی دەستی'],['مستهلكات','Consumables','کەرەستەی بەکارهێنراو'],['وصل حديثاً','New arrivals','تازە گەیشتوو'],['تاريخ الميلاد','Date of birth','بەرواری لەدایکبوون'],['أعياد ميلاد اليوم','Birthdays today','لەدایکبوونی ئەمڕۆ'],['كل عام وأنت بخير','Happy birthday','ڕۆژی لەدایکبوونت پیرۆز بێت'],['العيادات','Clinics','کلینیکەکان']].forEach(([a,e,k])=>{I18N.en[a]=e;I18N.ku[a]=k});
+(function(){
+const home=document.getElementById('home'),mk=(id,ref)=>{const d=document.createElement('div');d.id=id;home.insertBefore(d,document.getElementById(ref));return d};
+const bd=mk('bdayBox','secs'),nw=mk('newBox','secs');
+function drawNew(){const a=PR.filter(x=>x.section!=='market'&&Date.now()-new Date(x.created_at||0)<=2592e5).sort((x,y)=>new Date(y.created_at)-new Date(x.created_at));
+nw.innerHTML=a.length?`<div class="sec"><div class="sech"><div><h2>وصل حديثاً</h2></div></div><div class="hrow">${a.map(p=>{const v=vendorOf(p);return `<div class="newc">${miniCard(p)}${v?`<div class="vtag">${isImg(v.logo_url)?`<img src="${esc(v.logo_url)}" alt="">`:''}<span>${esc(v.name)}</span></div>`:''}</div>`}).join('')}</div></div>`:''}
+const ds=window.drawSections;window.drawSections=function(){ds.apply(this,arguments);drawNew()};
+const dd=window.drawDrawer;window.drawDrawer=function(){dd.apply(this,arguments);document.querySelectorAll('#drl [data-go^="clinic:"]').forEach(b=>{const n=document.createElement('span');n.className='dr-n';n.textContent=clinicRows(b.dataset.go.slice(7)).length;b.insertBefore(n,b.lastElementChild)})};
+function bottom(){const a=(t,l,i,x='')=>`<a href="javascript:void 0" data-go="${t}" onclick="${t==='clinics'?'openClinicsMenu()':'go(this.dataset.go)'}"><svg class="i"><use href="#i-${i}"/></svg>${l}${x}</a>`;
+document.getElementById('bn').innerHTML=a('#home','الرئيسية','home')+a('clinics','العيادات','tooth')+'<button type="button" class="bn-s" onclick="toggleSearch(true)" aria-label="بحث"><svg class="i"><use href="#i-search"/></svg></button>'+a('#cart','السلة','cart','<span class="cnt cartN" data-n="0">0</span>')+a('#account','حسابي','user')}
+const dn=window.drawNav;window.drawNav=function(){dn.apply(this,arguments);bottom();saveCart()};
+const isToday=d=>{if(!d)return false;const n=new Date(),[,m,x]=String(d).split('-').map(Number);return m===n.getMonth()+1&&x===n.getDate()};
+async function greet(){try{const {data}=await db.rpc('birthdays_today');bd.innerHTML=data&&data.length?`<div class="card p-4 my-3"><h2 class="font-extrabold mb-2">أعياد ميلاد اليوم</h2>${data.map(u=>`<p>🎂 <span>كل عام وأنت بخير</span> <b>${esc(u.full_name)}</b></p>`).join('')}</div>`:''}catch(e){}}
+const rv=window.renderAccountView;window.renderAccountView=function(){rv.apply(this,arguments);if(!CUR_USER||!USER_PROF)return;const d=USER_PROF.birth_date||(CUR_USER.user_metadata||{}).birth_date||'';document.getElementById('profBirth').value=d;const im=document.getElementById('profAvatar');im.classList.toggle('bday',isToday(d));im.parentElement.classList.toggle('bday-w',isToday(d))};
+window.saveBirth=async v=>{if(!CUR_USER)return;const {error}=await db.from('profiles').update({birth_date:v||null}).eq('id',CUR_USER.id);if(error)return toast('تعذر حفظ تاريخ الميلاد');USER_PROF.birth_date=v;renderAccountView();greet()};
+window.openClinicsMenu=()=>{DR_OPEN.clinics=true;drawDrawer();openDr()};
+drawNav();drawHome();greet();db.auth.onAuthStateChange(()=>setTimeout(greet,0));setInterval(()=>{greet();renderAccountView()},36e5);
 })();
 </script>
 </body>
