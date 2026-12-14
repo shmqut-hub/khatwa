@@ -455,17 +455,23 @@ button.t{background:var(--teal);color:#fff}button.x{background:#fff;border:1px s
   </div>
   <div id="ttb" hidden><div class="box">
     <h3>الشريط العلوي والسفلي</h3>
-    <p class="m">top = علوي، bottom = سفلي. رتّب بالأسهم. احفظ تعديلات البطاقة قبل الترتيب. أقسام الشريط العلوي الأربعة تتحكم بها من «الواجهة».</p>
-    <button class="t" onclick="crAdd('nav_items')">+ إضافة عنصر</button> <button class="x" onclick="oldScan()">فحص العناصر القديمة</button>
-    <div id="old"></div><div id="cr_nav_items"></div>
-  </div></div>
+    <p class="m">تحكم كامل بعناصر الشريط: إضافة، تعديل الاسم والوجهة والأيقونة والترتيب، إظهار/إخفاء، وحذف نهائي. كل تغيير يُحفظ في جدول nav_items وينعكس في الموقع بعد التحديث. العنصر المحذوف يُزال من الموقع نهائياً. أقسام الشريط العلوي الأربعة تتحكم بها من «الواجهة». احفظ تعديلات البطاقة قبل الترتيب.</p>
+    <p id="tbst" class="m"></p>
+    <datalist id="tbt"></datalist>
+    <button class="t" onclick="tbAdd('top')">+ عنصر في الشريط العلوي</button> <button class="t" onclick="tbAdd('bottom')">+ عنصر في الشريط السفلي</button> <button class="x" onclick="oldScan()">فحص العناصر القديمة</button> <button class="x" onclick="tbLoad()">تحديث</button>
+    <p id="tbm" class="m"></p>
+    <div id="old"></div>
+  </div>
+  <div class="box"><h3>الشريط العلوي</h3><div id="tb_top"></div></div>
+  <div class="box"><h3>الشريط السفلي</h3><div id="tb_bottom"></div></div></div>
   <div id="tbd" hidden>
     <div class="box"><h3>أعياد ميلاد اليوم</h3><p id="bdm" class="m"></p><div id="bdlist"></div></div>
     <div class="box"><h3>تاريخ ميلاد مستخدم</h3>
       <input id="bdq" type="search" placeholder="ابحث بالاسم أو الإيميل أو الهاتف" oninput="bdFind()">
       <select id="bdu" onchange="bdPick()" aria-label="المستخدم"></select>
       <input id="bdd" type="date" aria-label="تاريخ الميلاد">
-      <button class="t" onclick="bdSave()">حفظ التاريخ</button><p id="bds" class="m"></p></div>
+      <p id="bdl" class="m"></p>
+      <button class="t" id="bdsv" onclick="bdSave()">حفظ التاريخ</button> <button class="x" id="bdun" onclick="bdUnlock()" hidden>فتح التعديل (صلاحية إدارية)</button><p id="bds" class="m"></p></div>
   </div>
   </main>
 </div>
@@ -509,7 +515,7 @@ function drw(o){$('sb').classList.toggle('open',o);$('ov').classList.toggle('ope
 function show(on){$('login').hidden=on;$('app').hidden=!on;if(on){tab('p');loadVd();loadP();loadC();loadT();loadL();loadO()}}
 function tab(t){cur=t;TB.forEach(k=>$('t'+k).hidden=k!=t);document.querySelectorAll('.ni').forEach(b=>b.classList.toggle('on',b.dataset.t==t));drw(false);setBar(t);
   if(t=='o')loadO();if(t=='u')loadU();if(t=='d')loadD();if(t=='r')loadR();if(t=='nt')loadN();if(t=='bn')loadBn();if(t=='nv')loadNv();
-  if(t=='v')loadVd();if(t=='pk')loadPk();if(t=='k')loadP();if(t=='md'){loadMc();renderMd()}if(t=='p'){tcl();renderP()}if(t=='tb'){$('old').innerHTML='';crLoad('nav_items')}if(t=='bd')loadBd();scrollTo(0,0)}
+  if(t=='v')loadVd();if(t=='pk')loadPk();if(t=='k')loadP();if(t=='md'){loadMc();renderMd()}if(t=='p'){tcl();renderP()}if(t=='tb'){$('old').innerHTML='';tbLoad()}if(t=='bd')loadBd();scrollTo(0,0)}
 async function login(){
   const{data,error}=await db.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
   if(error){$('err').textContent='الإيميل أو كلمة السر غير صحيحة';return}
@@ -775,11 +781,12 @@ async function oldScan(){const box=$('old'),[n,mc]=await Promise.all([db.from('n
   if(t.startsWith('med:')&&v&&!cats.includes(v))return'قسم طبي غير موجود';
   if(t[0]=='#'&&!/^#(account|home|market|stages|companies|cart|favorites|notifs|footer)$/.test(t))return'وجهة غير معروفة، تأكد منها';
   if(!/^(#|https?:|newtools$|med:?|stage:|product:|tile:|clinic:|group:)/.test(t))return'وجهة غير صالحة';return''};
- const L=A.map(r=>[r,why(r)]).filter(x=>x[1]);
+ const seen=new Set(),dup=r=>{const k=[r.place,r.label,r.target].join('|');if(seen.has(k))return true;seen.add(k);return false};
+ const L=A.slice().sort((a,b)=>a.id-b.id).map(r=>[r,why(r)||(dup(r)?'عنصر مكرر':'')]).filter(x=>x[1]);
  box.innerHTML=L.length?L.map(([r,w])=>`<p><label><input type="checkbox" name="old" value="${r.id}"> <b>${esc(r.label)}</b> <span class="m">${esc(r.place)} | ${esc(r.target)} | ${w}</span></label></p>`).join('')+'<button onclick="oldDel()">حذف المحدد</button>':'<p class="m">لا توجد عناصر قديمة.</p>'}
 async function oldDel(){const ids=chk('old');if(!ids.length||!confirm('حذف '+ids.length+' عنصر نهائياً؟'))return;
  const{data,error}=await db.from('nav_items').delete().in('id',ids).select('id');
- if(error||!data.length){alert(error?error.message:'ما انحذف شيء. تأكد من صلاحيات (RLS).');return}oldScan();crLoad('nav_items')}
+ if(error||!data.length){alert(error?error.message:'ما انحذف شيء. تأكد من صلاحيات (RLS).');return}oldScan();tbLoad()}
 async function crSave(tb,id){const d=CR.find(x=>x[0]==tb),o={},m=$(`cm_${tb}_${id}`);m.textContent='جاري الحفظ...';
  try{for(const[k,,ty]of d[3].concat(tb=='nav_items'?LANG:[])){const e=$(`f_${tb}_${id}_${k}`);if(!e)continue;if(ty=='c')o[k]=e.checked;else if(ty=='n')o[k]=parseInt(e.value)||0;else if(ty=='i'){let u=e.dataset.url||null;const f=e.files[0];if(f){const b=await shrink(f),p='ui_'+Date.now()+'.jpg',{error:x}=await db.storage.from('product-images').upload(p,b,{contentType:'image/jpeg'});if(x)throw x;u=db.storage.from('product-images').getPublicUrl(p).data.publicUrl}o[k]=u}else o[k]=e.value.trim()}
   const{error}=await db.from(tb).update(o).eq('id',id);if(error)throw error;m.textContent='تم الحفظ. حدّث الموقع لتشوف التغيير.'}catch(e){m.textContent='خطأ: '+(e.message||e)}}
@@ -891,7 +898,7 @@ async function saveD(){
 const unm=u=>u.full_name||u.name||u.username||'';
 function showU(){
   const q=F('d')[0],L=PF.filter(u=>hit(q,[unm(u),u.email,u.phone]));
-  $('ulist').innerHTML=T(['المستخدم','التواصل','نسبة الخصم %','الإجراءات'],L.slice(0,100).map(u=>({c:[`<b>${esc(unm(u)||'بدون اسم')}</b>`,`<span class="m">${esc(u.email||'')} ${esc(u.phone||'')}</span>`,`<input id="u_${esc(u.id)}" type="number" min="0" max="100" step="0.5" value="${esc(u.discount_percent??0)}" style="width:90px;margin:0">`,`<div class="ac"><button class="b e" onclick="saveU('${esc(u.id)}')">حفظ</button></div>`]})),'لا يوجد مستخدمون مطابقون.')+(L.length>100?'<p class="m" style="padding:12px">يظهر أول 100 فقط، استخدم البحث.</p>':'')}
+  $('ulist').innerHTML=T(['المستخدم','التواصل','تاريخ الميلاد','نسبة الخصم %','الإجراءات'],L.slice(0,100).map(u=>({c:[`<b>${esc(unm(u)||'بدون اسم')}</b>`,`<span class="m">${esc(u.email||'')} ${esc(u.phone||'')}</span>`,u.birth_date?esc(String(u.birth_date).slice(0,10))+' '+pill('info','مقفل'):'<span class="m">غير مسجّل</span>',`<input id="u_${esc(u.id)}" type="number" min="0" max="100" step="0.5" value="${esc(u.discount_percent??0)}" style="width:90px;margin:0">`,`<div class="ac"><button class="b e" onclick="saveU('${esc(u.id)}')">حفظ</button></div>`]})),'لا يوجد مستخدمون مطابقون.')+(L.length>100?'<p class="m" style="padding:12px">يظهر أول 100 فقط، استخدم البحث.</p>':'')}
 async function saveU(id){
   const v=parseFloat($('u_'+id).value);
   if(isNaN(v)||v<0||v>100){alert('النسبة لازم تكون بين 0 و100');return}
@@ -979,6 +986,74 @@ function renderN(){
 async function delN(id){if(!confirm('حذف هذا الإشعار؟'))return;const{data,error}=await db.from('notifications').delete().eq('id',id).select('id');
   if(error){alert('خطأ: '+error.message);return}if(!data||!data.length){alert('ما انحذف الإشعار. تأكد من صلاحيات (RLS) الحذف على notifications للأدمن.');return}loadN()}
 
+
+/* ===== الشريط العلوي والسفلي (nav_items: place = top | bottom): إضافة، تعديل، إظهار/إخفاء، ترتيب، حذف نهائي ===== */
+let TBR=[];
+const tbOk=r=>/^(top|bottom)$/i.test(String(r.place||'').trim());
+const tbCmp=(x,y)=>(+x.sort||0)-(+y.sort||0)||x.id-y.id;
+async function tbLoad(){
+  const{data,error}=await db.from('nav_items').select('*').order('sort').order('id');
+  if(error){$('tb_top').innerHTML=`<p class="m emp">تعذر التحميل: ${esc(eh(error))}</p>`;$('tb_bottom').innerHTML='';return}
+  TBR=(data||[]).filter(tbOk).map(r=>({...r,place:String(r.place).trim().toLowerCase()}));
+  let mc=[];try{mc=((await db.from('med_cats').select('name').order('sort')).data||[]).map(x=>x.name)}catch(e){}
+  const T_=[['#home','الرئيسية'],['#stages','المراحل (طالب جامعي)'],['#market','سوق المستعمل'],['#companies','الشركات'],['#cart','السلة'],['#account','حسابي'],['#favorites','منتجات أعجبتني'],['#notifs','الإشعارات'],['#footer','اتصل بنا'],['newtools','الأدوات الجديدة'],['med:','التجهيزات الطبية'],...mc.map(n=>['med:'+n,'قسم طبي: '+n]),...STGS.map(s=>['stage:'+s,'المرحلة '+s]),...CLINICS.map(c=>['clinic:'+c[0],'العيادات: '+c[1]]),['https://','رابط خارجي']];
+  $('tbt').innerHTML=T_.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
+  const n=p=>TBR.filter(r=>r.place==p&&r.active).length;
+  $('tbst').innerHTML=pill('ok','العلوي: '+n('top')+' ظاهر')+' '+pill('info','السفلي: '+n('bottom')+' ظاهر');
+  tbDraw()}
+function tbCard(r){
+  const id=r.id,ic=IC.split('|'),icl=ic.includes(r.icon)?ic:[r.icon||'home',...ic],hasL='label_en' in r,hasK='label_ku' in r;
+  return `<div class="cv"><div class="m">${r.active?pill('ok','ظاهر'):pill('gray','مخفي')}</div>
+  <div class="g">
+  <label class="m">الاسم (عربي)<input id="tb_${id}_l" value="${esc(r.label||'')}"></label>
+  <label class="m">الوجهة<input id="tb_${id}_t" list="tbt" dir="ltr" value="${esc(r.target||'')}"></label>
+  ${hasL?`<label class="m">الاسم (English)<input id="tb_${id}_en" dir="ltr" value="${esc(r.label_en||'')}"></label>`:''}
+  ${hasK?`<label class="m">الاسم (کوردی)<input id="tb_${id}_ku" value="${esc(r.label_ku||'')}"></label>`:''}
+  <label class="m">الأيقونة (تظهر بالشريط السفلي)<select id="tb_${id}_i">${nvOpts(r.icon||'home',icl.map(x=>[x,x]))}</select></label>
+  <label class="m">الترتيب<input id="tb_${id}_s" type="number" value="${esc(r.sort??0)}"></label>
+  <label class="m">المكان<select id="tb_${id}_p"><option value="top"${r.place=='top'?' selected':''}>الشريط العلوي</option><option value="bottom"${r.place=='bottom'?' selected':''}>الشريط السفلي</option></select></label></div>
+  <label class="chip"><input id="tb_${id}_a" type="checkbox"${r.active?' checked':''}>ظاهر</label><br><br>
+  <button onclick="tbSave(${id})">حفظ</button> <button class="x" onclick="tbMove(${id},-1)" aria-label="أعلى">↑</button> <button class="x" onclick="tbMove(${id},1)" aria-label="أسفل">↓</button> <button class="x" onclick="tbTog(${id},${!r.active})">${r.active?'إخفاء':'إظهار'}</button> <button class="x" onclick="tbDel(${id})">حذف نهائي</button> <span class="m" id="tbm_${id}"></span></div>`}
+function tbDraw(){['top','bottom'].forEach(p=>{const L=TBR.filter(r=>r.place==p).sort(tbCmp);$('tb_'+p).innerHTML=L.map(tbCard).join('')||'<p class="m emp">لا توجد عناصر. أضف عنصراً.</p>'})}
+async function tbSave(id){
+  const g=k=>$(`tb_${id}_${k}`),m=$(`tbm_${id}`),r=TBR.find(x=>x.id==id)||{};
+  const label=g('l').value.trim(),target=g('t').value.trim();
+  if(!label||!target){m.textContent='اكتب الاسم والوجهة.';return}
+  if(/admin/i.test(target)||/دخول الإدارة/.test(label)){m.textContent='لا يمكن وضع رابط الإدارة في الشريط.';return}
+  if(!/^(#|https?:|newtools$|med:?|stage:|product:|tile:|clinic:)/.test(target)){m.textContent='وجهة غير معروفة. اختر من القائمة المقترحة.';return}
+  const row={place:g('p').value,label,icon:g('i').value,target,sort:parseInt(g('s').value)||0,active:g('a').checked};
+  if(g('en'))row.label_en=g('en').value.trim()||null;if(g('ku'))row.label_ku=g('ku').value.trim()||null;
+  m.textContent='جاري الحفظ...';
+  const{data,error}=await db.from('nav_items').update(row).eq('id',id).select('id');
+  if(error){m.textContent='خطأ: '+eh(error);return}
+  if(!data||!data.length){m.textContent='ما انحفظ التغيير. تأكد من صلاحيات (RLS) تحديث جدول nav_items للأدمن.';return}
+  tbLoad()}
+async function tbTog(id,v){
+  const{data,error}=await db.from('nav_items').update({active:v}).eq('id',id).select('id');
+  if(error||!data||!data.length){alert(error?'خطأ: '+eh(error):'ما انحفظ التغيير. تأكد من صلاحيات (RLS) تحديث جدول nav_items للأدمن.');return}
+  tbLoad()}
+async function tbMove(id,d){
+  const r=TBR.find(x=>x.id==id);if(!r)return;
+  const sib=TBR.filter(x=>x.place==r.place).sort(tbCmp),i=sib.findIndex(x=>x.id==id),j=i+d;
+  if(j<0||j>=sib.length)return;
+  [sib[i],sib[j]]=[sib[j],sib[i]];
+  const ups=sib.map((x,n)=>[x.id,(n+1)*10]).filter(([k,s])=>TBR.find(x=>x.id==k).sort!=s);
+  $('tbm').textContent='جاري الترتيب...';
+  const res=await Promise.all(ups.map(([k,s])=>db.from('nav_items').update({sort:s}).eq('id',k).select('id')));
+  const bad=res.find(x=>x.error||!x.data||!x.data.length);
+  $('tbm').textContent=bad?(bad.error?'خطأ: '+eh(bad.error):'ما انحفظ الترتيب. تأكد من صلاحيات (RLS) تحديث جدول nav_items للأدمن.'):'تم الترتيب. (التعديلات غير المحفوظة في البطاقات تُفقد عند الترتيب، فاحفظ أولاً.)';
+  tbLoad()}
+async function tbDel(id){
+  const r=TBR.find(x=>x.id==id);
+  if(!confirm('حذف «'+(r?r.label:'')+'» نهائياً؟ سيُزال من الموقع ولا يمكن التراجع.'))return;
+  const{data,error}=await db.from('nav_items').delete().eq('id',id).select('id');
+  if(error){alert('خطأ: '+eh(error));return}
+  if(!data||!data.length){alert('ما انحذف العنصر. تأكد من صلاحيات (RLS) الحذف على nav_items للأدمن.');return}
+  tbLoad()}
+async function tbAdd(place){
+  const row={place,label:'عنصر جديد',target:'#home',icon:'home',sort:999,active:false};
+  const{error}=await db.from('nav_items').insert(row);
+  $('tbm').textContent=error?'خطأ: '+eh(error):'أُضيف كمخفي. عدّل الاسم والوجهة ثم فعّله.';if(!error)tbLoad()}
 
 /* ===== القائمة الجانبية للموقع (nav_items): مجموعات، 3 لغات، وجهات، أيقونات، ترتيب، إظهار ===== */
 let NV=[],NVTRY=false,NVFIX=false;
@@ -1212,7 +1287,7 @@ async function loadBd(){$('bdm').textContent='جاري التحميل...';
   BU=data;const L=BU.filter(u=>bdToday(u.birth_date));
   $('bdm').textContent=BU.length&&!('birth_date' in BU[0])?'نفّذ ملف migration-admin.sql في Supabase أولاً.':L.length?'عدد أصحاب أعياد الميلاد اليوم: '+L.length:'لا يوجد عيد ميلاد اليوم.';
   $('bdlist').innerHTML=L.map(u=>{const on=Date.parse(u.birthday_badge_until)>Date.now(),n=unm(u)||'صديقنا';
-    return `<div class="cv"><b>${esc(n)}</b> <span class="m">${esc(u.email||u.phone||'')}</span>${on?' '+pill('ok','التهنئة والشارة فعّالة'):''}
+    return `<div class="cv"><b>${esc(n)}</b> <span class="m">${esc(u.email||u.phone||'')} - ${esc(String(u.birth_date||'').slice(0,10))}</span>${on?' '+pill('ok','التهنئة والشارة فعّالة'):''}
     <textarea id="bg_${u.id}" rows="2" aria-label="نص التهنئة">${esc(on&&u.birthday_greeting||'كل عام وأنت بخير يا '+n+'، عيد ميلاد سعيد من فريق خطوة 🎂')}</textarea>
     <button onclick="bdSend('${u.id}',this)"${on?' disabled':''}>إرسال التهنئة</button> <span class="m" id="bgm_${u.id}"></span></div>`}).join('');
   bdFind()}
@@ -1224,11 +1299,31 @@ async function bdSend(id,btn){const t=$('bg_'+id).value.trim(),m=$('bgm_'+id);if
   m.textContent=r.error?'ظهرت الشارة لكن تعذر الإشعار: '+r.error.message:'أُرسلت، والشارة فعّالة 24 ساعة.'}
 function bdFind(){const q=$('bdq').value.trim().toLowerCase();
   $('bdu').innerHTML=BU.filter(u=>hit(q,[unm(u),u.email,u.phone])).slice(0,50).map(u=>`<option value="${esc(u.id)}">${esc(unm(u)||u.email||u.phone||'بدون اسم')}</option>`).join('');bdPick()}
-function bdPick(){const u=BU.find(x=>String(x.id)==$('bdu').value);$('bdd').value=u&&u.birth_date||''}
-async function bdSave(){const id=$('bdu').value,m=$('bds');if(!id)return;
-  const{data,error}=await db.from('profiles').update({birth_date:$('bdd').value||null}).eq('id',id).select('id');
-  if(error||!data.length){m.textContent=error?'خطأ: '+eh(error):'ما انحفظ. تأكد من صلاحيات (RLS) على profiles.';return}
-  m.textContent='تم الحفظ.';loadBd()}
+/* قفل تاريخ الميلاد: بعد أول تسجيل يُعرض للقراءة فقط، ويُفتح فقط بصلاحية إدارية محددة (BD_UNLOCK) وبتأكيد صريح */
+const BD_UNLOCK=[ADMIN_EMAIL];
+let BDU=null;
+const bdCan=()=>db.auth.getSession().then(({data})=>{const u=data.session&&data.session.user;return !!u&&BD_UNLOCK.includes(String(u.email||'').toLowerCase())});
+const bdLocked=u=>!!(u&&u.birth_date)&&BDU!=String(u.id);
+function bdPick(){const u=BU.find(x=>String(x.id)==$('bdu').value);BDU=null;bdLock(u)}
+async function bdLock(u){
+  const has=!!(u&&u.birth_date),lk=has&&bdLocked(u);
+  $('bdd').value=u&&u.birth_date||'';$('bdd').disabled=!u||lk;$('bdsv').hidden=lk;$('bdun').hidden=!(has&&lk);
+  $('bdl').innerHTML=!u?'':has?(lk?pill('info','مسجّل ومقفل')+' تاريخ الميلاد سُجّل أول مرة ولا يمكن تعديله عشوائياً.':pill('warn','التعديل مفتوح')+' احفظ التاريخ الجديد لإعادة القفل.'):pill('gray','غير مسجّل')+' يمكن إدخاله مرة واحدة ثم يُقفل.';
+  if(has&&lk&&!(await bdCan()))$('bdun').hidden=true}
+async function bdUnlock(){
+  const u=BU.find(x=>String(x.id)==$('bdu').value);if(!u)return;
+  if(!(await bdCan())){$('bds').textContent='لا تملك الصلاحية الإدارية لفتح تاريخ الميلاد.';return}
+  if(!confirm('فتح تعديل تاريخ ميلاد «'+(unm(u)||u.email||'')+'»؟ استخدمه لتصحيح خطأ فقط.'))return;
+  BDU=String(u.id);bdLock(u);$('bds').textContent='تم فتح التعديل لهذا المستخدم فقط.'}
+async function bdSave(){const id=$('bdu').value,m=$('bds'),u=BU.find(x=>String(x.id)==id);if(!id||!u)return;
+  if(bdLocked(u)){m.textContent='تاريخ الميلاد مقفل. افتحه بصلاحية إدارية أولاً.';return}
+  const v=$('bdd').value||null;
+  if(!v&&u.birth_date&&!confirm('سيُمسح تاريخ الميلاد المسجل. المتابعة؟'))return;
+  let q=db.from('profiles').update({birth_date:v}).eq('id',id);
+  if(!u.birth_date)q=q.is('birth_date',null);/* أول تسجيل فقط: لا يطغى على تاريخ سُجّل بالفعل */
+  const{data,error}=await q.select('id');
+  if(error||!data.length){m.textContent=error?'خطأ: '+eh(error):'ما انحفظ: إما سُجّل تاريخ مسبقاً (حدّث الصفحة) أو تحقق من صلاحيات (RLS) على profiles.';return}
+  BDU=null;m.textContent='تم الحفظ.';loadBd()}
 
 db.auth.getSession().then(async({data})=>{const u=data.session&&data.session.user;if(u&&!okAdmin(u))await db.auth.signOut();show(okAdmin(u))});
 </script>
