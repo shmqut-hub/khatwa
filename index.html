@@ -147,6 +147,14 @@ html[dir="rtl"] #dr{--dx:100%}html[dir="ltr"] #dr{--dx:-100%}
 .sell{width:11rem;min-height:5.5rem;border:2px dashed var(--line);border-radius:1.25rem;display:grid;place-items:center;text-align:center;font-weight:800;padding:.6rem;cursor:pointer;color:var(--tealtext)}
 .skel{height:6rem;border-radius:1.25rem;background:var(--soft);margin:1rem 0;animation:pulse 1.2s ease-in-out infinite alternate}
 @keyframes pulse{to{opacity:.45}}
+
+#sbar{display:none}#sbar.open{display:block}@media(min-width:768px){#sbar{display:block}}
+.cs-i{display:flex;flex-direction:column;align-items:center;gap:.3rem;min-width:70px;font-size:.72rem;font-weight:700;color:var(--ink)}
+.cs-i .cat-i{width:54px;height:54px;transition:background .15s,color .15s,border-color .15s}
+.cs-i:active .cat-i{background:var(--teal);color:#fff;border-color:var(--teal)}
+#bn{border-radius:22px 22px 0 0;box-shadow:0 -6px 22px rgba(15,76,92,.12);align-items:flex-end}
+.bn-s{flex:none;width:60px;height:60px;border-radius:50%;background:var(--coral);color:#1f2a2e;display:grid;place-items:center;margin:-24px 4px 8px;border:5px solid var(--bg);box-shadow:0 6px 16px rgba(224,122,95,.45)}
+.bn-s:active{transform:scale(.94)}
 </style>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){});});}</script>
 </head>
@@ -224,12 +232,22 @@ html[dir="rtl"] #dr{--dx:100%}html[dir="ltr"] #dr{--dx:-100%}
   <div class="max-w-5xl mx-auto px-3">
     <div class="flex items-center gap-2 py-2">
       <button class="ib" onclick="openDr()" aria-label="القائمة"><svg class="i"><use href="#i-menu"/></svg></button>
-      <a href="#home" class="flex items-center gap-2" aria-label="خطوة"><span class="lg"><img src="logo-mark.png" alt="" style="height:2.1rem;width:auto"></span><img src="logo-word.png" alt="خطوة" class="hidden sm:block" style="height:1.9rem;width:auto"></a>
-      <label class="flex-1 flex items-center gap-2 rounded-xl border border-line bg-bg px-3 min-w-0"><svg class="i w-5 h-5 text-mute"><use href="#i-search"/></svg><input id="gq" type="search" data-tp="search_placeholder" placeholder="ابحث عن أداة، مكتب، أو بكج" aria-label="بحث" class="flex-1 bg-transparent py-2 min-h-[40px] min-w-0 outline-none text-sm" oninput="gSearch()"></label>
-      <button class="ib" onclick="location.hash='favorites'" aria-label="منتجات أعجبتني"><svg class="i"><use href="#i-heart"/></svg><span class="cnt favN" data-n="0">0</span></button>
+      <a href="#home" class="flex-1 flex items-center justify-center gap-2" aria-label="خطوة"><span class="lg"><img src="logo-mark.png" alt="" style="height:2.1rem;width:auto"></span><img src="logo-word.png" alt="خطوة" style="height:1.7rem;width:auto"></a>
+      <button class="ib" onclick="toggleSearch()" aria-label="بحث"><svg class="i"><use href="#i-search"/></svg></button>
       <button class="ib" onclick="location.hash='notifs'" aria-label="الإشعارات"><svg class="i"><use href="#i-bell"/></svg><span class="cnt notN" data-n="0">0</span></button>
-      <button class="ib" onclick="location.hash='cart'" aria-label="السلة"><svg class="i"><use href="#i-cart"/></svg><span class="cnt cartN" data-n="0">0</span></button>
+      <button class="ib hidden md:grid" onclick="location.hash='favorites'" aria-label="منتجات أعجبتني"><svg class="i"><use href="#i-heart"/></svg><span class="cnt favN" data-n="0">0</span></button>
+      <button class="ib hidden md:grid" onclick="location.hash='cart'" aria-label="السلة"><svg class="i"><use href="#i-cart"/></svg><span class="cnt cartN" data-n="0">0</span></button>
       <button class="ib hidden md:grid" onclick="location.hash='account'" aria-label="حسابي" id="hdrUserBtn"><svg class="i"><use href="#i-user"/></svg></button>
+    </div>
+    <div id="sbar" class="pb-2"><label class="flex items-center gap-2 rounded-xl border border-line bg-bg px-3 min-w-0"><svg class="i w-5 h-5 text-mute"><use href="#i-search"/></svg><input id="gq" type="search" data-tp="search_placeholder" placeholder="ابحث عن أداة، مكتب، أو بكج" aria-label="بحث" class="flex-1 bg-transparent py-2 min-h-[40px] min-w-0 outline-none text-sm" oninput="gSearch()"></label></div>
+    <div id="catStrip" class="hrow" style="padding-top:.2rem">
+      <button type="button" class="cs-i" onclick="go('newtools')"><span class="cat-i"><svg class="i" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1l-5.8 5.8a1.6 1.6 0 0 0 2.3 2.3l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.4 2.4-2-.5-.5-2z"/></svg></span><span>الأدوات</span></button>
+      <button type="button" class="cs-i" onclick="go('med')"><span class="cat-i"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><span>التجهيزات</span></button>
+      <button type="button" class="cs-i" onclick="go('packages')"><span class="cat-i"><svg class="i" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></span><span>البكجات</span></button>
+      <button type="button" class="cs-i" onclick="go('market')"><span class="cat-i"><svg class="i"><use href="#i-recycle"/></svg></span><span>المستعمل</span></button>
+      <button type="button" class="cs-i" onclick="go('stages')"><span class="cat-i"><svg class="i"><use href="#i-layers"/></svg></span><span>المراحل</span></button>
+      <button type="button" class="cs-i" onclick="location.hash='favorites'"><span class="cat-i"><svg class="i"><use href="#i-heart"/></svg></span><span>أعجبتني</span></button>
+      <button type="button" class="cs-i" onclick="go('companies')"><span class="cat-i"><svg class="i" viewBox="0 0 24 24"><path d="M4 21V5l8-2v18M12 9h8v12M7 9h2M7 13h2M7 17h2M15 13h2M15 17h2"/></svg></span><span>الشركات</span></button>
     </div>
     <div id="tabs" class="flex overflow-x-auto" role="tablist"></div>
   </div>
@@ -245,6 +263,7 @@ html[dir="rtl"] #dr{--dx:100%}html[dir="ltr"] #dr{--dx:-100%}
     <div id="hf" class="flex gap-2 overflow-x-auto mb-3"></div>
     <div id="hg" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
   </div>
+  <div id="recentBox"></div>
 </section>
 
 <section id="newtools" class="view">
@@ -508,18 +527,12 @@ html[dir="rtl"] #dr{--dx:100%}html[dir="ltr"] #dr{--dx:-100%}
   </div>
 </div>
 
-<footer id="footer" class="bg-teal text-white">
-  <div class="max-w-5xl mx-auto px-4 py-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" style="padding-bottom:.5rem">
-    <b class="text-2xl">خطوة</b>
-    <div id="soc" class="flex gap-4 font-semibold"></div>
-  </div>
-  <div data-t="copy" class="max-w-5xl mx-auto px-4 text-center text-sm opacity-90" style="padding-bottom:calc(5.5rem + env(safe-area-inset-bottom,0px))">جميع الحقوق محفوظة © 2026 — تم التصميم بواسطة د. شمس قتيبة ممتاز</div>
-</footer>
+<div id="footer" hidden></div><div id="soc" hidden></div>
 
 <nav id="bn" class="md:hidden" aria-label="التنقل">
   <a href="#home" data-r="home"><svg class="i"><use href="#i-home"/></svg>الرئيسية</a>
-  <a href="#stages" data-r="stages"><svg class="i"><use href="#i-layers"/></svg>المراحل</a>
-  <a href="#market" data-r="market"><svg class="i"><use href="#i-recycle"/></svg>سوق المستعمل</a>
+  <a href="#stages" data-r="stages"><svg class="i"><use href="#i-layers"/></svg>الفئات</a>
+  <button type="button" class="bn-s" onclick="toggleSearch(true)" aria-label="بحث"><svg class="i"><use href="#i-search"/></svg></button>
   <a href="#cart" data-r="cart"><svg class="i"><use href="#i-cart"/></svg>السلة<span class="cnt cartN" data-n="0">0</span></a>
   <a href="#account" data-r="acc"><svg class="i"><use href="#i-user"/></svg>حسابي</a>
 </nav>
@@ -599,7 +612,7 @@ const I18N_ROWS=[
 ['باقات صافية جاهزة لكل مرحلة','Ready bundles for every stage','پاکێجی ئامادە بۆ هەموو قۆناغێک'],
 ['سوق المستعمل (بيع وشراء بأمان)','Used market (buy and sell safely)','بازاڕی بەکارهاتوو (کڕین و فرۆشتنی پارێزراو)'],['أدوات مستعملة من زملائك','Used tools from your colleagues','ئامرازی بەکارهاتووی هاوڕێکانت'],
 ['عرض الكل','View all','هەمووی ببینە'],['تصفح المكتب','Browse office','نووسینگە ببینە'],['تصفح المحل','Browse store','فرۆشگا ببینە'],['معتمد','Approved','پەسەندکراو'],
-['شاهد الشرح بالفيديو','Watch the video guide','ڤیدیۆی ڕوونکردنەوە ببینە'],['اطلب الآن','Order now','ئێستا داوا بکە'],['اعرض أدواتك للبيع','Sell your tools','ئامرازەکانت بۆ فرۆشتن دابنێ'],
+['شاهد الشرح بالفيديو','Watch the video guide','ڤیدیۆی ڕوونکردنەوە ببینە'],['شوهد مؤخراً','Recently viewed','بینراوە لەم دواییانە'],['عمليات بحث سابقة','Recent searches','گەڕانە پێشووەکان'],['الأدوات','Tools','ئامراز'],['التجهيزات','Medical gear','پێداویستی'],['البكجات','Packages','پاکێجەکان'],['المستعمل','Used','بەکارهاتوو'],['المراحل','Stages','قۆناغەکان'],['أعجبتني','Liked','دڵخوازەکان'],['الشركات','Companies','کۆمپانیاکان'],['الفئات','Categories','پۆلەکان'],['اطلب الآن','Order now','ئێستا داوا بکە'],['اعرض أدواتك للبيع','Sell your tools','ئامرازەکانت بۆ فرۆشتن دابنێ'],
 ['اكتشف أكثر','Discover more','زیاتر ببینە'],['محتويات البكج','Package contents','ناوەڕۆکی پاکێج'],['قسم البكجات','Packages','بەشی پاکێجەکان'],['أخرى','Other','هیتر'],['للجنسين','Unisex','بۆ هەردوو ڕەگەز'],
 ['لا توجد بكجات لهذه المرحلة بعد.','No packages for this stage yet.','هێشتا هیچ پاکێجێک بۆ ئەم قۆناغە نییە.'],['هذا المكتب غير متوفر.','This store is unavailable.','ئەم فرۆشگایە بەردەست نییە.'],['هذا البكج غير متوفر.','This package is unavailable.','ئەم پاکێجە بەردەست نییە.'],
 ['تعذر تحميل البيانات. تأكد من الاتصال.','Could not load data. Check your connection.','داتا بار نەبوو. پەیوەندییەکەت بپشکنە.'],['إعادة المحاولة','Retry','دووبارە هەوڵبدەرەوە']
@@ -1895,5 +1908,56 @@ const o=new MutationObserver(ms=>{
  if(pend.size&&!t)t=setTimeout(flush,50);
 });
 w(document.body);o.observe(document.body,{childList:true,subtree:true,characterData:true})})()</script>
+<script>
+/* ===== بحث، شوهد مؤخراً، تمرير تلقائي، تنظيف القائمة ===== */
+function toggleSearch(open){const b=document.getElementById('sbar'),q=document.getElementById('gq');if(!b)return;const o=open===true?true:!b.classList.contains('open');b.classList.toggle('open',o);if(o){scrollTo({top:0,behavior:'smooth'});setTimeout(()=>q&&q.focus(),150)}}
+(function(){
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=k=>{try{const a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const add=(k,v,n)=>{const a=get(k).filter(x=>x!==v);a.unshift(v);put(k,a.slice(0,n))};
+window.drawRecent=function(){
+  const b=document.getElementById('recentBox');if(!b)return;
+  const ids=get('kh_recent_p').filter(id=>typeof PRM!=='undefined'&&PRM[id]),qs=get('kh_recent_q');
+  if(!ids.length&&!qs.length){b.innerHTML='';return}
+  b.innerHTML='<div class="sec"><div class="sech"><div><h2>شوهد مؤخراً</h2></div></div>'
+   +(qs.length?'<div class="hrow">'+qs.map(q=>`<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')+'</div>':'')
+   +(ids.length?row(ids.map(id=>miniCard(PRM[id])).join('')):'')+'</div>';
+};
+document.addEventListener('click',e=>{const c=e.target.closest('#recentBox [data-q]');if(!c)return;const g=document.getElementById('gq');g.value=c.dataset.q;toggleSearch(true);gSearch()});
+const _openP=window.openP;
+if(_openP)window.openP=function(id){try{if(PRM[id])add('kh_recent_p',Number(id),12)}catch(e){}return _openP.apply(this,arguments)};
+const _gs=window.gSearch;let st;
+if(_gs)window.gSearch=function(){const r=_gs.apply(this,arguments);clearTimeout(st);st=setTimeout(()=>{const q=(document.getElementById('gq').value||'').trim();if(q.length>=2)add('kh_recent_q',q,6)},1200);return r};
+const _ds=window.drawSections;
+if(_ds)window.drawSections=function(){const r=_ds.apply(this,arguments);drawRecent();return r};
+window.addEventListener('hashchange',()=>setTimeout(drawRecent,60));
+/* تمرير تلقائي سلس مع إيقاف عند اللمس */
+const mq=matchMedia('(prefers-reduced-motion: reduce)'),S=new WeakMap(),SP=.35;
+function stt(el){let s=S.get(el);if(s)return s;s={pos:null,dir:1,hold:0,held:false,ramp:0,setv:-1,rtl:getComputedStyle(el).direction==='rtl'};S.set(el,s);
+ const hold=()=>{s.held=true},rel=ms=>()=>{s.held=false;s.hold=performance.now()+ms;s.pos=null};
+ ['touchstart','pointerdown','mouseenter'].forEach(t=>el.addEventListener(t,hold,{passive:true}));
+ ['touchend','touchcancel','pointerup','pointercancel'].forEach(t=>el.addEventListener(t,rel(2500),{passive:true}));
+ el.addEventListener('mouseleave',rel(1500));
+ el.addEventListener('wheel',()=>{s.hold=performance.now()+3000;s.pos=null},{passive:true});
+ el.addEventListener('scroll',()=>{if(Math.abs(el.scrollLeft-s.setv)>1.5){s.hold=performance.now()+3000;s.pos=null}},{passive:true});
+ el.style.scrollSnapType='none';return s}
+function tick(now){
+ if(!mq.matches&&!document.hidden)document.querySelectorAll('.hrow,#catStrip').forEach(el=>{
+  if(!el.offsetParent)return;const max=el.scrollWidth-el.clientWidth;if(max<8)return;
+  const r=el.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+  const s=stt(el);if(s.held||now<s.hold)return;
+  if(s.pos===null){s.pos=Math.abs(el.scrollLeft);s.ramp=now}
+  s.pos+=s.dir*SP*Math.min(1,(now-s.ramp)/800);
+  if(s.pos>=max){s.pos=max;s.dir=-1}else if(s.pos<=0){s.pos=0;s.dir=1}
+  el.scrollLeft=s.rtl?-s.pos:s.pos;s.setv=el.scrollLeft});
+ requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+/* إزالة «عرض السعر عبر واتساب» ورابط الإدارة من قائمة الزبون */
+const dr=document.getElementById('drl');
+if(dr)new MutationObserver(()=>{dr.querySelectorAll('button,a,.dr-row,.dr-sub').forEach(e=>{const t=(e.textContent||'')+(e.getAttribute('onclick')||'')+(e.getAttribute('href')||'');if((e.textContent||'').length<70&&/عرض السعر|admin|لوحة الإدارة|دخول الإدارة/i.test(t))e.remove()})}).observe(dr,{childList:true,subtree:true});
+drawRecent();
+})();
+</script>
 </body>
 </html>
